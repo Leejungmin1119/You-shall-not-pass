@@ -55,7 +55,7 @@ public sealed class CannonballProjectile : NetworkBehaviour
     private void FixedUpdate()
     {
         if (!isServer) return;
-        if (source == null || race == null || !race.IsSimulating || race.RoundNumber != roundNumber ||
+        if (source == null || race == null || !race.CanRunHazards || race.RoundNumber != roundNumber ||
             (race != null ? race.SimulationTime : NetworkTime.time) - firedAt >= lifetime)
         {
             NetworkServer.Destroy(gameObject);

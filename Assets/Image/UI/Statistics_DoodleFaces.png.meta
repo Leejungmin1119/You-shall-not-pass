@@ -1,0 +1,689 @@
+fileFormatVersion: 2
+guid: 22708a0d038609d47b000c14b6e39305
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1741940582147922018
+    second: Statistics_DoodleFaces_0
+  - first:
+      213: -5329059045758678918
+    second: Statistics_DoodleFaces_1
+  - first:
+      213: -7497172414667032460
+    second: Statistics_DoodleFaces_2
+  - first:
+      213: -1438886725718420431
+    second: Statistics_DoodleFaces_3
+  - first:
+      213: -2036605996457766982
+    second: Statistics_DoodleFaces_4
+  - first:
+      213: 2243767758763191915
+    second: Statistics_DoodleFaces_5
+  - first:
+      213: -7274743574302469166
+    second: Statistics_DoodleFaces_6
+  - first:
+      213: -7021339733722218932
+    second: Statistics_DoodleFaces_7
+  - first:
+      213: 5831700729097231613
+    second: Statistics_DoodleFaces_8
+  - first:
+      213: 997007566838992362
+    second: Statistics_DoodleFaces_9
+  - first:
+      213: 2775882600164762137
+    second: Statistics_DoodleFaces_10
+  - first:
+      213: 6352454586512738358
+    second: Statistics_DoodleFaces_11
+  - first:
+      213: -6963586496904428335
+    second: Statistics_DoodleFaces_12
+  - first:
+      213: 7786007020991895684
+    second: Statistics_DoodleFaces_13
+  - first:
+      213: -6587567166710873649
+    second: Statistics_DoodleFaces_14
+  - first:
+      213: 3734652647591252800
+    second: Statistics_DoodleFaces_15
+  - first:
+      213: 2112467001782456047
+    second: Statistics_DoodleFaces_16
+  - first:
+      213: 5185976943188080739
+    second: Statistics_DoodleFaces_17
+  - first:
+      213: -9136508294476654817
+    second: Statistics_DoodleFaces_18
+  - first:
+      213: 8623198289467727599
+    second: Statistics_DoodleFaces_19
+  - first:
+      213: -1660351885918346906
+    second: Statistics_DoodleFaces_20
+  - first:
+      213: 9220485379774274768
+    second: Statistics_DoodleFaces_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 608
+        width: 598
+        height: 612
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26893c2fabd9c2810800000000000000
+      internalID: 1741940582147922018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_1
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 1195
+        width: 35
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a78c87e48016b06b0800000000000000
+      internalID: -5329059045758678918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_2
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 1158
+        width: 88
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 478f9eb1961b4f790800000000000000
+      internalID: -7497172414667032460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_3
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 618
+        width: 604
+        height: 627
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1345781852c080ce0800000000000000
+      internalID: -1438886725718420431
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_4
+      rect:
+        serializedVersion: 2
+        x: 806
+        y: 1193
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abf44b9f2a58cb3e0800000000000000
+      internalID: -2036605996457766982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_5
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 1187
+        width: 25
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6eed8b73e6732f10800000000000000
+      internalID: 2243767758763191915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_6
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 1205
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d355ad234bea0b90800000000000000
+      internalID: -7274743574302469166
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_7
+      rect:
+        serializedVersion: 2
+        x: 1139
+        y: 1207
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4eb62c76b03f8e90800000000000000
+      internalID: -7021339733722218932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_8
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 1189
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfc1a3a5aec5ee050800000000000000
+      internalID: 5831700729097231613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_9
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 1193
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aed80d3891516dd00800000000000000
+      internalID: 997007566838992362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_10
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 1132
+        width: 21
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9122201848ae58620800000000000000
+      internalID: 2775882600164762137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_11
+      rect:
+        serializedVersion: 2
+        x: 599
+        y: 1140
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63884e82ac3782850800000000000000
+      internalID: 6352454586512738358
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_12
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 1102
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d40e49c9fe5c5f90800000000000000
+      internalID: -6963586496904428335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_13
+      rect:
+        serializedVersion: 2
+        x: 1204
+        y: 1086
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4885be032247d0c60800000000000000
+      internalID: 7786007020991895684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_14
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 1062
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc10c2670924494a0800000000000000
+      internalID: -6587567166710873649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_15
+      rect:
+        serializedVersion: 2
+        x: 1067
+        y: 638
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0431623cbc624d330800000000000000
+      internalID: 3734652647591252800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_16
+      rect:
+        serializedVersion: 2
+        x: 1069
+        y: 640
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fee4af8bb8df05d10800000000000000
+      internalID: 2112467001782456047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 31
+        width: 648
+        height: 574
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3687718ad8a48f740800000000000000
+      internalID: 5185976943188080739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_18
+      rect:
+        serializedVersion: 2
+        x: 663
+        y: 23
+        width: 578
+        height: 572
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f171f4c0d1a943180800000000000000
+      internalID: -9136508294476654817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_19
+      rect:
+        serializedVersion: 2
+        x: 1149
+        y: 488
+        width: 80
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feeda771821cba770800000000000000
+      internalID: 8623198289467727599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_20
+      rect:
+        serializedVersion: 2
+        x: 599
+        y: 433
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 661efa5b1ce35f8e0800000000000000
+      internalID: -1660351885918346906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Statistics_DoodleFaces_21
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 430
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dcd026c99eb5ff70800000000000000
+      internalID: 9220485379774274768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Statistics_DoodleFaces_0: 1741940582147922018
+      Statistics_DoodleFaces_1: -5329059045758678918
+      Statistics_DoodleFaces_10: 2775882600164762137
+      Statistics_DoodleFaces_11: 6352454586512738358
+      Statistics_DoodleFaces_12: -6963586496904428335
+      Statistics_DoodleFaces_13: 7786007020991895684
+      Statistics_DoodleFaces_14: -6587567166710873649
+      Statistics_DoodleFaces_15: 3734652647591252800
+      Statistics_DoodleFaces_16: 2112467001782456047
+      Statistics_DoodleFaces_17: 5185976943188080739
+      Statistics_DoodleFaces_18: -9136508294476654817
+      Statistics_DoodleFaces_19: 8623198289467727599
+      Statistics_DoodleFaces_2: -7497172414667032460
+      Statistics_DoodleFaces_20: -1660351885918346906
+      Statistics_DoodleFaces_21: 9220485379774274768
+      Statistics_DoodleFaces_3: -1438886725718420431
+      Statistics_DoodleFaces_4: -2036605996457766982
+      Statistics_DoodleFaces_5: 2243767758763191915
+      Statistics_DoodleFaces_6: -7274743574302469166
+      Statistics_DoodleFaces_7: -7021339733722218932
+      Statistics_DoodleFaces_8: 5831700729097231613
+      Statistics_DoodleFaces_9: 997007566838992362
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

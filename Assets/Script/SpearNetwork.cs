@@ -181,6 +181,13 @@ public class SpearNetwork : MonoBehaviour
         if (!NetworkServer.active || !player.CanReceiveHit)
             return;
 
+        // 결과 화면의 피격에는 득점·적중 연출 메시지를 전송하지 않는다.
+        if (player.Race != null && player.Race.IsResults)
+        {
+            player.TryRecoverResultHit();
+            return;
+        }
+
         Vector2 position = player.transform.position;
         bool roleGame = player.Race != null && player.Race.Roles != null;
 

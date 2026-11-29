@@ -39,7 +39,7 @@ public sealed class FixedCannonTrap : NetworkBehaviour
     private void FixedUpdate()
     {
         if (!isServer) return;
-        bool running = race != null && race.IsSimulating && !NetworkServer.isLoadingScene;
+        bool running = race != null && race.CanRunHazards && !NetworkServer.isLoadingScene;
         if (!running) { wasRunning = false; return; }
         double now = (race != null ? race.SimulationTime : NetworkTime.time);
         if (!wasRunning || observedRound != race.RoundNumber)
@@ -109,7 +109,13 @@ public sealed class FixedCannonTrap : NetworkBehaviour
     [Server]
     public bool TryKill(PlayerState player, Vector2 hitOrigin)
     {
-        if (player == null || !player.CanReceiveHit || fallZone == null ||
+        if (player == null || !player.CanReceiveHit)
+            return false;
+
+        if (player.Race != null && player.Race.IsResults)
+            return player.TryRecoverResultHit();
+
+        if (fallZone == null ||
             !fallZone.TryGetRespawnPosition(player.transform.position, out Vector2 position) ||
             !player.TryDie(hitOrigin)) return false;
         player.Respawn(position);

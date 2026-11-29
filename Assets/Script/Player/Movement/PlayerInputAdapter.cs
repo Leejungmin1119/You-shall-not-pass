@@ -11,7 +11,7 @@ public sealed class PlayerInputAdapter
 
     public void Read()
     {
-        if (GameMenuUI.BlocksGameplayInput)
+        if (GameMenuUI.BlocksGameplayInput || MatchResultsUI.BlocksMovement)
         {
             Move = Vector2.zero;
             Clear();

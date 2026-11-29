@@ -10,6 +10,7 @@ public class NetworkPlayerScore : NetworkBehaviour
     [Header("화면 표시")]
     [SerializeField] private TMP_Text nameText;
     [SerializeField, Min(0f)] private float nameGap = 0.2f;
+    [SerializeField, Min(1f)] private float nameFontSize = 26f;
 
     private PlayerState playerState;
 
@@ -26,6 +27,19 @@ public class NetworkPlayerScore : NetworkBehaviour
         position.y = body.offset.y + body.size.y * 0.5f + nameGap;
         nameText.transform.localPosition = position;
         nameText.alignment = TextAlignmentOptions.Center;
+        nameText.enableAutoSizing = false;
+        nameText.fontSize = nameFontSize;
+    }
+
+    /// <summary>실제 이름 글자의 월드 상단을 반환해 왕관이 이름 위에 배치되도록 한다.</summary>
+    public float GetNameTopWorld()
+    {
+        if (nameText == null)
+            return transform.position.y;
+
+        nameText.ForceMeshUpdate(true);
+        Bounds textBounds = nameText.textBounds;
+        return nameText.transform.TransformPoint(new Vector3(textBounds.center.x, textBounds.max.y, 0f)).y;
     }
 
     /// <summary>접속 직후 동기화된 이름과 색상을 표시한다.</summary>

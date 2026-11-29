@@ -19,6 +19,10 @@ public class PlayerCost : NetworkBehaviour
     private PlayerState state;
     public int CurrentCost => currentCost;
 
+    // 차례별 잔액 초기화와 별개로 경기 전체 구매 지출을 누적한다.
+    [SyncVar] private int totalSpent;
+    public int TotalSpent => totalSpent;
+
     public event Action<int> CostChanged;
 
     /// <summary>동기화된 잔액 변경을 HUD에 알린다.</summary>
@@ -33,6 +37,7 @@ public class PlayerCost : NetworkBehaviour
     public override void OnStartServer()
     {
         state = GetComponent<PlayerState>();
+        totalSpent = 0;
         ResetCost();
 
         canAutoGain = maxCost >= 0 && GetCost > 0 && MoneyTimer > 0f &&
@@ -96,6 +101,7 @@ public class PlayerCost : NetworkBehaviour
         if ((state != null && !state.UsesTraps) || amount <= 0 || currentCost < amount)
             return false;
         currentCost -= amount;
+        totalSpent = (int)System.Math.Min(int.MaxValue, (long)totalSpent + amount);
         return true;
     }
 

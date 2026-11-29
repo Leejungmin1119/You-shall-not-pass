@@ -68,6 +68,10 @@ public sealed class FallZone : NetworkBehaviour
         area.Expand(0.5f);
         if (!area.Intersects(body.bounds)) return false;
 
+        // 결과 화면에서는 점수·사망·교대 없이 복귀한다. 평소 이동 거리로는 복귀시키지 않는다.
+        if (player.Race.IsResults)
+            return player.TryRecoverResultFall();
+
         // 공수 경기에서는 부활 위치를 탐색하지 않고 최신 main의 공격자 교대를 따른다.
         if (player.Race.Roles != null)
             return player.TryFall();

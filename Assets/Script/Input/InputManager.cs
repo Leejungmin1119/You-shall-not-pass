@@ -111,7 +111,7 @@ public class InputManager : MonoBehaviour
 
     private void Update()
     {
-        if (GameMenuUI.BlocksGameplayInput)
+        if (GameMenuUI.BlocksGameplayInput || MatchResultsUI.BlocksMovement)
         {
             ClearInputs();
             return;

@@ -39,6 +39,11 @@ public class MapViewController : MonoBehaviour
     private bool previousConfinerEnabled;
     private LensSettings previousDeathLens;
     private bool hasDeathLens;
+    private CinemachineCamera resultCamera;
+    private Vector3 resultVelocity;
+    private Vector3 resultWinnerCenter;
+    private CinemachineBlendDefinition resultPreviousBlend;
+    private bool restoreResultBlend;
 
     /// <summary>사망 중에는 쓰러진 몸을 추적한다. 맵 끝에서도 연출이 잘리지 않도록 경계 제한만 잠시 해제한다.</summary>
     public void SetDeathTarget(Transform target)
@@ -205,6 +210,12 @@ public class MapViewController : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
+        if (race != null && race.IsResults)
+        {
+            UpdateResultCamera();
+            return;
+        }
+
         // 시작 연출과 카운트다운 동안에는 Tab과 관전 처리가 카메라를 바꾸지 않는다.
         if (race != null && race.IsPreparing)
         {
@@ -237,6 +248,75 @@ public class MapViewController : MonoBehaviour
         // 탭키 입력확인
         if (InputManager.MapViewWasPressed)
             SetMapView(!IsMapView);
+    }
+
+    /// <summary>우승자를 1초 확대하고 각 화면의 자기 캐릭터로 축소·추적한다.</summary>
+    private void UpdateResultCamera()
+    {
+        if (localPlayer == null || trackingCamera == null)
+            return;
+
+        if (resultCamera == null)
+        {
+            SetDeathTarget(null);
+            if (IsMapView)
+                SetMapView(false);
+
+            var cameraObject = new GameObject("MatchResultCamera");
+            // 출력 카메라의 자식이면 Brain이 부모를 옮길 때 좌표가 다시 누적된다.
+            // 결과 카메라는 출력 카메라와 독립된 씬 루트에 둔다.
+            resultCamera = cameraObject.AddComponent<CinemachineCamera>();
+            resultCamera.Lens = trackingCamera.Lens;
+            resultCamera.Priority = Mathf.Max(trackingCamera.Priority.Value, mapCamera.Priority.Value) + 100;
+            resultWinnerCenter = localPlayer.transform.position;
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            foreach (uint id in race.Winners)
+            {
+                if (!NetworkClient.spawned.TryGetValue(id, out NetworkIdentity winner))
+                    continue;
+
+                var sprite = winner.GetComponent<SpriteRenderer>();
+                sum += sprite != null ? sprite.bounds.center : winner.transform.position;
+                count++;
+            }
+
+            if (count > 0)
+                resultWinnerCenter = sum / count;
+
+            // 최초 컷을 기존 카메라의 Blend가 지연시키지 않게 한다.
+            resultPreviousBlend = brain.DefaultBlend;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            restoreResultBlend = true;
+        }
+        else if (restoreResultBlend)
+        {
+            brain.DefaultBlend = resultPreviousBlend;
+            restoreResultBlend = false;
+        }
+
+        bool winnerIntro = race.EndReason != RaceEndReason.PlayerDisconnected && race.Winners.Count > 0;
+        float elapsed = (float)System.Math.Max(0d, NetworkTime.time - race.ResultsStartedAt);
+        float progress = winnerIntro ? Mathf.SmoothStep(0f, 1f,
+            Mathf.Clamp01((elapsed - race.ResultZoomOutStart) / race.ResultZoomOutDuration)) : 1f;
+        float normalSize = trackingCamera.Lens.OrthographicSize;
+        float closeSize = 1.4f;
+        foreach (uint id in race.Winners)
+            if (NetworkClient.spawned.TryGetValue(id, out NetworkIdentity winner))
+                closeSize = Mathf.Max(closeSize, Mathf.Abs(winner.transform.position.x - resultWinnerCenter.x) /
+                    Mathf.Max(0.1f, outputCamera.aspect) + 1f);
+
+        LensSettings lens = resultCamera.Lens;
+        lens.OrthographicSize = Mathf.Lerp(closeSize, normalSize, progress);
+        resultCamera.Lens = lens;
+        Vector3 destination = localPlayer.transform.position + Vector3.up * (normalSize * 0.35f);
+        destination = Vector3.Lerp(resultWinnerCenter, destination, progress);
+        destination.z = outputCamera.transform.position.z;
+        resultCamera.transform.position = progress < 1f || elapsed < 0.1f
+            ? destination
+            : Vector3.SmoothDamp(resultCamera.transform.position, destination, ref resultVelocity, 0.18f,
+                Mathf.Infinity, Time.unscaledDeltaTime);
+        resultCamera.transform.rotation = trackingCamera.transform.rotation;
     }
 
     /// <summary>
@@ -294,6 +374,11 @@ public class MapViewController : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
+        if (restoreResultBlend && brain != null)
+            brain.DefaultBlend = resultPreviousBlend;
+        restoreResultBlend = false;
+        if (resultCamera != null)
+            Destroy(resultCamera.gameObject);
         SetDeathTarget(null);
         IsMapView = false;
         if (mapCamera != null)

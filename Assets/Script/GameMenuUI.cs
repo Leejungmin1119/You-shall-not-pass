@@ -252,6 +252,10 @@ public sealed class GameMenuUI : MonoBehaviour
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
+            // 점수·통계 창을 닫은 ESC는 메뉴 열기로 중복 처리하지 않는다.
+            if (!IsOpen && MatchResultsUI.TryCloseStatistics())
+                return;
+
             if (IsOpen && settingsPanel.gameObject.activeSelf)
                 ShowMainMenu();
             else
@@ -297,7 +301,12 @@ public sealed class GameMenuUI : MonoBehaviour
     private void LeaveGame()
     {
         Close();
-        manager.LeaveRoom();
+        if (NetworkClient.localPlayer != null &&
+            NetworkClient.localPlayer.TryGetComponent(out PlayerState player) &&
+            player.Race != null && player.Race.IsResults)
+            player.CmdReturnResultsToLobby();
+        else
+            manager.LeaveRoom();
     }
 
     /// <summary>담당 오브젝트가 꺼지면 메뉴와 입력 차단을 함께 해제한다.</summary>

@@ -77,7 +77,7 @@ public sealed class RotatingFirebarTrap : NetworkBehaviour
             observedRound = race.RoundNumber;
             rotationEpoch = previousCheckTime = now;
         }
-        if (!race.IsSimulating)
+        if (!race.CanRunHazards)
         {
             previousCheckTime = now;
             return;
@@ -112,6 +112,12 @@ public sealed class RotatingFirebarTrap : NetworkBehaviour
                     from = to;
                 }
             }
+            if (hit && race.IsResults)
+            {
+                player.TryRecoverResultHit();
+                continue;
+            }
+
             if (hit && fallZone.TryGetRespawnPosition(player.transform.position, out Vector2 position) && player.TryDie(hitOrigin))
                 player.Respawn(position);
         }

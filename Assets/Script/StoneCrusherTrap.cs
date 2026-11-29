@@ -82,7 +82,7 @@ public sealed class StoneCrusherTrap : NetworkBehaviour
         if (observedTurn != race.RoundNumber)
             ResetForTurn();
 
-        if (!race.IsSimulating)
+        if (!race.CanRunHazards)
         {
             if (motion.Phase != CrusherPhase.Waiting)
                 ResetForTurn();
@@ -113,7 +113,9 @@ public sealed class StoneCrusherTrap : NetworkBehaviour
         }
         else if (motion.Phase == CrusherPhase.Falling)
         {
-            CheckCrush(attacker, previousY, nextY);
+            // 경기에서는 공격자만, 결과 화면에서는 함께 돌아다니는 전원을 판정한다.
+            foreach (PlayerState player in PlayerState.ServerPlayers)
+                CheckCrush(player, previousY, nextY);
 
             if (now >= motion.StartedAt + motion.Duration)
             {
@@ -173,9 +175,18 @@ public sealed class StoneCrusherTrap : NetworkBehaviour
         transform.position = home;
     }
 
-    /// <summary>역할 관리자에 등록된 현재 공격자만 조회한다. 수비자는 탐색·피격 대상이 아니다.</summary>
+    /// <summary>경기에서는 현재 공격자, 결과 화면에서는 아래에 다가온 참가자를 찾는다.</summary>
     private PlayerState FindAttacker()
     {
+        if (race.IsResults)
+        {
+            foreach (PlayerState player in PlayerState.ServerPlayers)
+                if (IsBelow(player))
+                    return player;
+
+            return null;
+        }
+
         if (race.Roles != null && NetworkServer.spawned.TryGetValue(race.Roles.AttackerNetId, out NetworkIdentity identity))
             return identity.GetComponent<PlayerState>();
 

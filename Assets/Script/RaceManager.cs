@@ -15,7 +15,8 @@ public enum RacePhase
     MapPreview = 4,
     StartCountdown = 5,
     DeathPresentation = 6,
-    CardSelection = 7
+    CardSelection = 7,
+    TurnScorePresentation = 8
 }
 
 /// <summary>서버에서 공수 경기의 제한시간, 교대 초기화와 경기 종료를 관리한다.</summary>
@@ -61,6 +62,17 @@ public sealed class RaceManager : NetworkBehaviour
     [SerializeField, Min(0.1f)] private float countdownTwoDuration = 1f;
     [SerializeField, Min(0.1f)] private float countdownOneDuration = 1f;
 
+    [Header("최종 우승 연출")]
+    [SerializeField, Min(0.1f)] private float resultRevealDuration = 1.5f;
+    [Tooltip("원형 밝아짐이 거의 끝날 때 시작하는 줌아웃에 더할 대기 시간입니다.")]
+    [SerializeField, Min(0f)] private float resultHoldAfterReveal = 0f;
+    [SerializeField, Min(0.1f)] private float resultZoomOutDuration = 1.2f;
+
+    public float ResultRevealDuration => Mathf.Max(0.1f, resultRevealDuration);
+    // 원이 거의 퍼진 80% 시점부터 줌아웃을 겹친다. 기본값은 1.5초 중 1.2초다.
+    public float ResultZoomOutStart => ResultRevealDuration * 0.8f + Mathf.Max(0f, resultHoldAfterReveal);
+    public float ResultZoomOutDuration => Mathf.Max(0.1f, resultZoomOutDuration);
+
     [SyncVar] private RacePhase phase;
     [SyncVar] private double phaseStartedAt;
     [SyncVar] private double endsAt;
@@ -68,7 +80,18 @@ public sealed class RaceManager : NetworkBehaviour
     [SyncVar] private double matchEndsAt;
     [SyncVar] private RaceEndReason endReason;
     public readonly SyncList<uint> Winners = new SyncList<uint>();
-    private double returnToLobbyAt;
+    public readonly SyncList<MatchResultRecord> Results = new SyncList<MatchResultRecord>();
+    public readonly SyncList<TurnScoreRecord> TurnScores = new SyncList<TurnScoreRecord>();
+    [SyncVar] private double turnScoreStartedAt;
+    [SyncVar] private bool animateTurnScore;
+
+    public bool IsTurnScorePresentation => phase == RacePhase.TurnScorePresentation;
+    public double TurnScoreStartedAt => turnScoreStartedAt;
+    public bool AnimateTurnScore => animateTurnScore;
+    public double TurnScoreElapsed => System.Math.Max(0d, NetworkTime.time - turnScoreStartedAt);
+    [SyncVar] private double resultsStartedAt;
+    public double ResultsStartedAt => resultsStartedAt;
+    public bool IsResults => phase == RacePhase.Ended;
     public IReadOnlyList<PlayerState> Participants => isServer ? participants :
         NetworkClient.spawned.Values.Select(identity => identity.GetComponent<PlayerState>())
             .Where(player => player != null).ToArray();
@@ -80,7 +103,8 @@ public sealed class RaceManager : NetworkBehaviour
     private PlayerState pendingDeath;
     private bool pendingDeathPresentation;
     private Vector2 pendingHitOrigin;
-    private bool endAfterDeath;
+    private bool endAfterTurn;
+    private bool awardingGoal;
     private RaceEndReason deferredEndReason;
     private DeathSequence deathSequence;
     private RaceProgress progress;
@@ -96,6 +120,8 @@ public sealed class RaceManager : NetworkBehaviour
 
     public bool IsDeathPresentation => phase == RacePhase.DeathPresentation;
     public bool IsSimulating => IsRunning || IsDeathPresentation;
+    // 결과 공간에서도 고정 함정은 동작한다. 경기 조작·점수 허용 상태와는 분리한다.
+    public bool CanRunHazards => IsSimulating || IsResults;
     public uint DyingPlayerId => dyingPlayerId;
     public double DeathStartedAt => deathStartedAt;
     public bool DeathForward => deathForward;
@@ -103,10 +129,11 @@ public sealed class RaceManager : NetworkBehaviour
     public Vector2 DeathFeet => deathFeet;
     public float DeathWidth => deathWidth;
     public float DeathGroundY => deathGroundY;
-    public double RemainingTime => IsDeathPresentation ? deathRemaining :
+    public double RemainingTime => (IsDeathPresentation || IsTurnScorePresentation) ? deathRemaining :
         System.Math.Max(0d, (matchEndsAt > 0 ? matchEndsAt : endsAt) - NetworkTime.time);
     // 통신 시계는 건드리지 않고 함정의 이동 시계만 히트스톱·슬로모션에 맞춘다.
-    public double SimulationTime => NetworkTime.time - simulationDelay - skillSimulationDelay - SkillLostTime(NetworkTime.time) - (IsDeathPresentation ?
+    public double SimulationTime => NetworkTime.time - simulationDelay -
+        (IsTurnScorePresentation ? TurnScoreElapsed : 0d) - skillSimulationDelay - SkillLostTime(NetworkTime.time) - (IsDeathPresentation ?
         DeathElapsed - DeathSequence.WorldElapsed(DeathElapsed) : 0d);
     public double DeathElapsed => System.Math.Max(0d, NetworkTime.time - deathStartedAt);
 
@@ -209,6 +236,12 @@ public sealed class RaceManager : NetworkBehaviour
         Roles = GetComponent<rolechangeManager>();
         deathSequence = GetComponent<DeathSequence>();
         progress = GetComponent<RaceProgress>();
+
+        if (GetComponent<MatchResultsUI>() == null)
+            gameObject.AddComponent<MatchResultsUI>();
+
+        if (GetComponent<TurnScorePresentation>() == null)
+            gameObject.AddComponent<TurnScorePresentation>();
     }
 
     /// <summary>현재 공격자의 출발 위치를 고정하고 실제 조작 시작부터 2초를 센다.</summary>
@@ -287,10 +320,12 @@ public sealed class RaceManager : NetworkBehaviour
         {
             Roles.SelectAt(participants, removedIndex);
 
-            if ((IsRunning || IsDeathPresentation) && participants.Count > 0)
+            if ((IsRunning || IsDeathPresentation || IsTurnScorePresentation) && participants.Count > 0)
             {
                 if (IsDeathPresentation)
                     FinishDeathClock();
+                else if (IsTurnScorePresentation)
+                    FinishTurnScoreClock();
                 phase = RacePhase.Racing;
                 ResetTurn();
             }
@@ -334,22 +369,26 @@ public sealed class RaceManager : NetworkBehaviour
         }
 
         if (phase == RacePhase.Ended)
-        {
-            if (NetworkTime.time >= returnToLobbyAt && NetworkManager.singleton is CapstoneRoomManager room)
-            {
-                returnToLobbyAt = double.PositiveInfinity;
-                room.ReturnToLobby();
-            }
             return;
-        }
         if (IsDeathPresentation)
         {
             if (DeathElapsed >= DeathSequence.TotalDuration)
             {
                 FinishDeathClock();
-                if (endAfterDeath)
+                BeginTurnScorePresentation();
+            }
+            return;
+        }
+
+        if (IsTurnScorePresentation)
+        {
+            if (TurnScoreElapsed >= TurnScorePresentation.TotalDuration)
+            {
+                FinishTurnScoreClock();
+                if (endAfterTurn)
                 {
-                    endAfterDeath = false;
+                    endAfterTurn = false;
+                    phase = RacePhase.Racing;
                     EndMatch(deferredEndReason);
                 }
                 else
@@ -395,10 +434,15 @@ public sealed class RaceManager : NetworkBehaviour
 
             if (Roles.IsAttacker(player))
             {
+                FinalizeTurnScores(pendingDeathPresentation);
+
                 if (pendingDeathPresentation && deathSequence != null)
                     BeginDeathPresentation(player, pendingHitOrigin);
                 else
-                    CompleteTurn();
+                {
+                    deathRemaining = RemainingTime;
+                    BeginTurnScorePresentation();
+                }
             }
         }
     }
@@ -463,20 +507,32 @@ public sealed class RaceManager : NetworkBehaviour
         conveyor.ResetForRound();
     }
 
-    /// <summary>현재 공격자의 골인에만 2점을 지급하고 다음 공격자로 교대한다.</summary>
+    /// <summary>골인 2점을 확정하고 공통 점수 연출·암전 이후에 교대하거나 최종 결과로 넘어간다.</summary>
     [Server]
     public bool TryFinish(PlayerState player)
     {
         if (!IsRunning || !Roles.IsAttacker(player) || !player.FinishRace())
             return false;
 
+        CaptureTurnScores();
+        deathRemaining = RemainingTime;
         RpcPlayGoalSound(player.transform.position);
         StopTimeSkill();
         progress?.ResetRecords();
-        player.GetComponent<PlayerScore>().AddGoalScore(2);
 
-        if (phase != RacePhase.Ended)
-            CompleteTurn();
+        // 승리 점수에 도달해도 AddGoalScore의 종료 요청은 그래프 연출 뒤에 처리한다.
+        awardingGoal = true;
+        try
+        {
+            player.GetComponent<PlayerScore>().AddGoalScore(2);
+        }
+        finally
+        {
+            awardingGoal = false;
+        }
+
+        FinalizeTurnScores(true);
+        BeginTurnScorePresentation();
 
         return true;
     }
@@ -499,6 +555,9 @@ public sealed class RaceManager : NetworkBehaviour
                 skill.ResetUsage();
 
             progress?.RecordDeath(player);
+            // 적중 점수는 이 호출 뒤 지급되므로, 증가 전 총점을 여기서 보관한다.
+            CaptureTurnScores();
+
             pendingDeath = player;
             pendingDeathPresentation = present;
             pendingHitOrigin = hitOrigin;
@@ -539,6 +598,55 @@ public sealed class RaceManager : NetworkBehaviour
         dyingPlayerId = 0;
     }
 
+    /// <summary>사망 적중 또는 골인 점수가 지급되기 전 참가자별 총점을 보관한다.</summary>
+    [Server]
+    private void CaptureTurnScores()
+    {
+        TurnScores.Clear();
+
+        foreach (PlayerState participant in participants)
+        {
+            MatchResultRecord record = MatchResultRecord.Capture(participant);
+            TurnScores.Add(new TurnScoreRecord { Player = record, PreviousTotal = record.Total });
+        }
+    }
+
+    /// <summary>점수 처리가 끝난 뒤 최종값을 확정한다. 골인·적중은 채색하고 낙사는 현재 값만 표시한다.</summary>
+    [Server]
+    private void FinalizeTurnScores(bool animate)
+    {
+        animateTurnScore = animate;
+
+        for (int index = 0; index < TurnScores.Count; index++)
+        {
+            TurnScoreRecord entry = TurnScores[index];
+            PlayerState player = participants.Find(candidate => candidate.netId == entry.Player.PlayerId);
+
+            if (player != null)
+                entry.Player = MatchResultRecord.Capture(player);
+
+            TurnScores[index] = entry;
+        }
+    }
+
+    /// <summary>골인·낙사 직후 또는 피격 연출 뒤에 공통 점수 표시 단계를 시작한다.</summary>
+    [Server]
+    private void BeginTurnScorePresentation()
+    {
+        turnScoreStartedAt = NetworkTime.time;
+        phase = RacePhase.TurnScorePresentation;
+    }
+
+    /// <summary>점수 표시 중 멈춘 경기·함정 시계만 보정한다. 점수 자체는 다시 지급하지 않는다.</summary>
+    [Server]
+    private void FinishTurnScoreClock()
+    {
+        double elapsed = TurnScoreElapsed;
+        simulationDelay += elapsed;
+        matchEndsAt += elapsed;
+        endsAt += elapsed;
+    }
+
     /// <summary>다음 공격자를 선택한다. 경기 제한시간은 변경하지 않는다.</summary>
     [Server]
     private void CompleteTurn()
@@ -575,13 +683,18 @@ public sealed class RaceManager : NetworkBehaviour
 
         StopTimeSkill();
 
-        // 결정타의 점수는 즉시 기록하되 사망 연출을 끝낸 뒤 로비로 돌아간다.
-        if (phase == RacePhase.Racing && pendingDeath != null && pendingDeathPresentation && deathSequence != null)
+        // 승리 점수는 즉시 기록하되 적중·골인 점수 그래프와 암전이 끝난 뒤 결과 화면으로 넘어간다.
+        if (phase == RacePhase.Racing && (pendingDeath != null || awardingGoal))
         {
-            endAfterDeath = true;
+            endAfterTurn = true;
             deferredEndReason = reason;
             return;
         }
+
+        if (IsDeathPresentation)
+            FinishDeathClock();
+        else if (IsTurnScorePresentation)
+            FinishTurnScoreClock();
 
         phase = RacePhase.Ended;
         endReason = reason;
@@ -597,11 +710,20 @@ public sealed class RaceManager : NetworkBehaviour
             foreach (var player in remaining)
                 if (player.GetComponent<PlayerScore>().Score == best) Winners.Add(player.netId);
         }
-        returnToLobbyAt = NetworkTime.time + 0.5;
+        Results.Clear();
+        foreach (PlayerState player in remaining)
+            Results.Add(MatchResultRecord.Capture(player));
+
+        resultsStartedAt = NetworkTime.time;
         ClearRoundItems();
         conveyor.ClearItems();
 
-        // 결과를 한 번 이상 복제한 뒤 기존 main의 로비 복귀 흐름을 실행한다.
+        // 결과 공간에서도 소유자 물리와 위치 복제를 그대로 사용한다.
+        foreach (PlayerState player in participants)
+            if (player != null && startPositions.TryGetValue(player, out Vector2 start))
+                player.BeginResults(start);
+
+        // 결과 화면의 버튼을 누를 때만 방을 유지한 전원 로비 복귀를 실행한다.
         if (!(NetworkManager.singleton is CapstoneRoomManager))
             Debug.LogError("경기 종료 후 로비 복귀를 위해 CapstoneRoomManager가 필요합니다.", this);
     }

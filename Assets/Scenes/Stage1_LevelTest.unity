@@ -1186,7 +1186,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 228445572
+  sceneId: 3189764604
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -10628,7 +10628,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 4059149237
+  sceneId: 31836400
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -12716,7 +12716,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6930302347684598915, guid: 665bc59a64cedd44ea54704f538211ad, type: 3}
       propertyPath: sceneId
-      value: 3527298093
+      value: 3990276590
       objectReference: {fileID: 0}
     - target: {fileID: 8258553704721385466, guid: 665bc59a64cedd44ea54704f538211ad, type: 3}
       propertyPath: m_LocalScale.x
@@ -18257,6 +18257,9 @@ MonoBehaviour:
   countdownThreeDuration: 1
   countdownTwoDuration: 1
   countdownOneDuration: 1
+  resultRevealDuration: 1.5
+  resultHoldAfterReveal: 0
+  resultZoomOutDuration: 1.2
 --- !u!114 &1106115874
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18269,7 +18272,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1127081349
+  sceneId: 1188912188
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -19332,7 +19335,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2196440933
+  sceneId: 2474783642
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -20364,7 +20367,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1959721027
+  sceneId: 2867694419
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -22097,8 +22100,7 @@ MonoBehaviour:
   trackingCamera: {fileID: 815878467}
   startView: {fileID: 1876035080}
   goalView: {fileID: 315403096}
-  overviewBounds: {fileID: 1477400975}
-  goalCloseUpSize: 5
+  previewZoomOutMultiplier: 1.25
 --- !u!4 &1448505211
 Transform:
   m_ObjectHideFlags: 0
@@ -29194,7 +29196,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 362786830
+  sceneId: 3982039033
   _assetId: 0
   serverOnly: 0
   visibility: 0
@@ -31578,7 +31580,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1784833218
+  sceneId: 3810354095
   _assetId: 0
   serverOnly: 0
   visibility: 0

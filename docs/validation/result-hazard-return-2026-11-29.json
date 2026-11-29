@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-29",
+  "scene": "Stage1_LevelTest",
+  "peers": 2,
+  "cases": {
+    "firebar": {
+      "player": 24,
+      "returned": true,
+      "any_death": false,
+      "phases": [
+        "Ended"
+      ],
+      "scores": [
+        0
+      ],
+      "rounds": [
+        1
+      ],
+      "duplicate_rejected": true
+    },
+    "crusher": {
+      "player": 24,
+      "returned": true,
+      "any_death": false,
+      "phases": [
+        "Ended"
+      ],
+      "scores": [
+        0
+      ],
+      "rounds": [
+        1
+      ],
+      "crusher_motion": [
+        "Preparing",
+        "Falling",
+        "Grounded",
+        "Returning",
+        "Waiting"
+      ]
+    },
+    "cannon": {
+      "method": "direct server TryKill callback",
+      "returned": true,
+      "duplicate_rejected": true,
+      "status": "Alive",
+      "phase": "Ended",
+      "score": 0
+    }
+  },
+  "notes": [
+    "Actual fire/stone hit contacts induced by teleport; test-time initial invulnerability expired explicitly before contact",
+    "Normal match full playthrough and standalone build not repeated",
+    "Results remain displayed; no death presentation, point award or role advance",
+    "Host runtime errors 0; existing virtual client Pipeline startup exception remains"
+  ]
+}

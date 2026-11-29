@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-29",
+  "scene": "Stage1_LevelTest",
+  "peers": "host + one MPPM virtual client",
+  "cases": {
+    "normal_goal": {
+      "26092": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Racing"
+        ],
+        "before": [
+          0.0,
+          0.0
+        ],
+        "after": [
+          0.0,
+          2.0
+        ],
+        "animated": true,
+        "timer_range": 0.0,
+        "lastRound": 2
+      },
+      "46356": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Racing"
+        ],
+        "before": [
+          0.0,
+          0.0
+        ],
+        "after": [
+          0.0,
+          2.0
+        ],
+        "animated": true,
+        "timer_range": 0.0,
+        "lastRound": 2
+      }
+    },
+    "fall_regression": {
+      "26092": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Racing"
+        ],
+        "before": [
+          0.0,
+          2.0
+        ],
+        "after": [
+          0.0,
+          2.0
+        ],
+        "animated": false,
+        "timer_range": 0.0,
+        "lastRound": 3
+      },
+      "46356": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Racing"
+        ],
+        "before": [
+          0.0,
+          2.0
+        ],
+        "after": [
+          0.0,
+          2.0
+        ],
+        "animated": false,
+        "timer_range": 0.0,
+        "lastRound": 3
+      }
+    },
+    "winning_goal": {
+      "26092": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Ended"
+        ],
+        "before": [
+          0.0,
+          18.0
+        ],
+        "after": [
+          0.0,
+          20.0
+        ],
+        "animated": true,
+        "timer_range": 0.0,
+        "lastRound": 3
+      },
+      "46356": {
+        "phases": [
+          "Racing",
+          "TurnScorePresentation",
+          "Ended"
+        ],
+        "before": [
+          0.0,
+          18.0
+        ],
+        "after": [
+          0.0,
+          20.0
+        ],
+        "animated": true,
+        "timer_range": 0.0,
+        "lastRound": 3
+      }
+    }
+  },
+  "notes": [
+    "Actual goal/fall trigger entered by server teleport",
+    "Winning case prepared 18 points only in runtime; win limit remained 20",
+    "Both peers used StatisticsColoredPencil material",
+    "No new gameplay exceptions; existing virtual client Pipeline bootstrap exception observed",
+    "All test sessions stopped; no scene or prefab changes"
+  ]
+}

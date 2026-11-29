@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Mirror;
 using UnityEngine;
 
@@ -44,14 +45,16 @@ public sealed class PlayerState : NetworkBehaviour
     public RaceManager Race { get; private set; }
     public bool CanAct => status == PlayerStatus.Alive && (Race == null || Race.IsRunning);
     public bool IsAttacker => Race != null && Race.Roles != null && Race.Roles.IsAttacker(this);
-    public bool IsVisible => status != PlayerStatus.Finished &&
-        (Race == null || Race.Roles == null || IsAttacker);
-    public bool CanMove => CanAct && (Race == null || Race.Roles == null || IsAttacker);
+    public bool IsVisible => (Race != null && Race.IsResults) ||
+        (status != PlayerStatus.Finished && (Race == null || Race.Roles == null || IsAttacker));
+    public bool CanMove => (Race != null && Race.IsResults) ||
+        (CanAct && (Race == null || Race.Roles == null || IsAttacker));
     // 개발자 1인 시험에서는 혼자 공격자로 달리면서 함정도 써서 맵과 함정을 함께 시험한다.
     public bool UsesTraps => !IsAttacker || IsSoloTest;
     public bool CanUseTraps => CanAct && UsesTraps;
     private static bool IsSoloTest => NetworkManager.singleton is CapstoneRoomManager room && room.IsSoloTest;
-    public bool CanReceiveHit => CanMove && NetworkTime.time >= _invincibleUntil;
+    public bool CanReceiveHit => status == PlayerStatus.Alive && CanMove &&
+        (Race == null || Race.IsRunning || Race.IsResults) && NetworkTime.time >= _invincibleUntil;
 
     [Server]
     public void ServerSetInventoryCount(int count) => inventoryCount = count;
@@ -104,7 +107,7 @@ public sealed class PlayerState : NetworkBehaviour
     [Server]
     public bool FinishRace()
     {
-        if (!CanMove || _lastDeathStep == Time.fixedTimeAsDouble)
+        if (!CanAct || !CanMove || _lastDeathStep == Time.fixedTimeAsDouble)
             return false;
 
         status = PlayerStatus.Finished;
@@ -170,12 +173,17 @@ public sealed class PlayerState : NetworkBehaviour
         }
     }
 
-    /// <summary>서버에서 중복 사망과 골인·판 종료 후의 사망 요청을 막는다.</summary>
+    /// <summary>경기 중에는 사망을 처리하고, 결과 화면에서는 연출 없이 시작점으로만 복귀한다.</summary>
     [Server]
     public bool TryDie(Vector2? hitOrigin = null)
-        => TryDeath(true, hitOrigin ?? (Vector2)transform.position);
+    {
+        if (Race != null && Race.IsResults)
+            return TryRecoverResultHit();
 
-    /// <summary>낙사는 피격 연출을 생략하고 기존처럼 다음 공격자로 즉시 교대한다.</summary>
+        return TryDeath(true, hitOrigin ?? (Vector2)transform.position);
+    }
+
+    /// <summary>낙사는 피격 연출을 생략하고 점수 표시·암전 이후 다음 공격자로 교대한다.</summary>
     [Server]
     public bool TryFall() => TryDeath(false, transform.position);
 
@@ -183,7 +191,7 @@ public sealed class PlayerState : NetworkBehaviour
     [Server]
     private bool TryDeath(bool present, Vector2 hitOrigin)
     {
-        if (!CanMove || _lastDeathStep == Time.fixedTimeAsDouble)
+        if (!CanAct || !CanMove || _lastDeathStep == Time.fixedTimeAsDouble)
             return false;
 
         _lastDeathStep = Time.fixedTimeAsDouble;
@@ -191,6 +199,55 @@ public sealed class PlayerState : NetworkBehaviour
         Race?.NotifyDeath(this, present, hitOrigin);
         Debug.Log($"플레이어 사망: netId={netId}");
         return true;
+    }
+
+    private Vector2 resultStart;
+
+    /// <summary>전원을 살아 있는 상태로 시작점에 배치한다. 점수와 통계는 유지한다.</summary>
+    [Server]
+    public void BeginResults(Vector2 position)
+    {
+        resultStart = position;
+        ResetForRound(position);
+    }
+
+    /// <summary>결과 화면의 함정 적중은 점수·사망·교대 없이 복귀시킨다. 기존 복귀 무적을 적용한다.</summary>
+    [Server]
+    public bool TryRecoverResultHit()
+    {
+        if (Race == null || !Race.IsResults || !CanReceiveHit)
+            return false;
+
+        Respawn(resultStart);
+        return true;
+    }
+
+    /// <summary>결과 화면에서도 실제 낙사 영역에 닿았을 때만 서버가 시작점으로 복구한다.</summary>
+    [Server]
+    public bool TryRecoverResultFall()
+    {
+        if (Race == null || !Race.IsResults)
+            return false;
+
+        Respawn(resultStart);
+        return true;
+    }
+
+    /// <summary>결과 화면의 버튼 요청을 서버에서 확인한 뒤 방을 유지하며 전원을 복귀시킨다.</summary>
+    [Command]
+    public void CmdReturnResultsToLobby()
+    {
+        if (Race != null && Race.IsResults && NetworkManager.singleton is CapstoneRoomManager room)
+            room.ReturnToLobby();
+    }
+
+    /// <summary>에디터·개발 빌드에서만 실제 종료 흐름을 실행하는 임시 확인 버튼 요청이다.</summary>
+    [Command]
+    public void CmdPreviewMatchResults()
+    {
+        if ((Application.isEditor || Debug.isDebugBuild) && Race != null && !Race.IsResults &&
+            Race.Participants.Contains(this))
+            Race.EndMatch();
     }
 
     /// <summary>다음 라운드에서 개인 기록과 골인 상태를 비우고 출발 위치로 복구한다.</summary>

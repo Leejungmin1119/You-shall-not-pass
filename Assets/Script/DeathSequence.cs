@@ -51,7 +51,7 @@ public sealed class DeathSequence : MonoBehaviour
     /// <summary>네트워크 시계는 유지하고 화면과 물리의 재생 속도만 변경한다.</summary>
     private void Update()
     {
-        if (!race.IsDeathPresentation)
+        if (!race.IsDeathPresentation && !race.IsTurnScorePresentation)
         {
             if (active)
                 Restore();
@@ -66,6 +66,14 @@ public sealed class DeathSequence : MonoBehaviour
 
             if (race.isClient)
                 HideUI();
+        }
+
+        // 점수 화면 동안에는 HUD 숨김만 유지하고, 슬로모션과 비명은 더 실행하지 않는다.
+        if (race.IsTurnScorePresentation)
+        {
+            Time.timeScale = previousTimeScale;
+            AudioListener.pause = previousAudioPause;
+            return;
         }
 
         double elapsed = race.DeathElapsed;
@@ -230,7 +238,7 @@ public sealed class DeathSequence : MonoBehaviour
 
         foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            if (!canvas.isRootCanvas)
+            if (!canvas.isRootCanvas || canvas.name == "TurnScoreCanvas")
                 continue;
 
             CanvasGroup group = canvas.GetComponent<CanvasGroup>();

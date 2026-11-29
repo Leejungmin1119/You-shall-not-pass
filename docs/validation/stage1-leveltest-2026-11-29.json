@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-29",
+  "unity": "6000.3.24f1",
+  "target_scene": "Assets/Scenes/Stage1_LevelTest.unity",
+  "entry_scene": "Assets/Scenes/LobbyScene.unity",
+  "topology": "One local host + one MPPM virtual client, real KCP connection",
+  "passed": [
+    "Lobby ready -> new scene on both peers",
+    "Card selection -> map preview -> start countdown -> racing",
+    "Runtime HUD/inventory/progress/menu/results/turn-score components present; no missing scripts",
+    "Identical synchronized conveyor offers; role-specific panels shown/hidden",
+    "Client movement replicated to host",
+    "Client jump through temporary Input System keyboard",
+    "Purchase -> inventory -> select -> use; three spears present on both peers",
+    "Actual fall trigger -> turn score panel -> blackout -> next attacker and start positions",
+    "Actual goal trigger -> +2 goal points and turn advance",
+    "Result UI preview command -> matching results/statistics; statistics closes",
+    "Client requested return -> both retained room players and unready state in lobby",
+    "Second ready cycle -> new scene, fresh card draw, racing with scores [0,0]",
+    "One race manager, one global light, one active audio listener, unique nonzero network scene IDs"
+  ],
+  "movement": {
+    "player": 24,
+    "startX": -1.1,
+    "startY": 1.00928974,
+    "endX": 2.912382,
+    "endY": 1.006995,
+    "canMove": true,
+    "phase": "Racing"
+  },
+  "jump": {
+    "netId": 24,
+    "startY": 1.00706363,
+    "peak": 3.91884041,
+    "endY": 1.00706053
+  },
+  "limits": [
+    "No standalone player build",
+    "No full 15-minute or 20-point match or balance validation",
+    "World trigger entry was induced by teleport to test transition plumbing"
+  ],
+  "existing_editor_issues": [
+    "Main Editor restored Lobby and LevelTest together: duplicate global light record; runtime has one, final Editor left with Lobby only",
+    "Virtual client Pipeline bootstrap string-conversion ExecutionEngineException",
+    "Unity AI account NoSubscription/TokenExpired messages"
+  ],
+  "new_gameplay_errors": 0,
+  "final_state": "Play stopped; validation virtual client closed; LobbyScene open; GameplayScene points to Stage1_LevelTest",
+  "changes": [
+    "Assets/Scenes/LobbyScene.unity GameplayScene",
+    "ProjectSettings/EditorBuildSettings.asset new enabled scene",
+    "Assets/Scenes/Stage1_LevelTest.unity saved through Unity to refresh scene IDs and default result presentation fields"
+  ],
+  "intro_update": {
+    "mode": "Single start-to-goal pan, fixed 1.25x view",
+    "duration_seconds": 6,
+    "sample_count": 113,
+    "first": {
+      "elapsed": 0.02389069586168091,
+      "x": 6.007187,
+      "y": 4.000925,
+      "size": 10.0,
+      "tracking": 8.0,
+      "error": 0.0,
+      "goalX": 157.5,
+      "startX": 6.0
+    },
+    "last": {
+      "elapsed": 5.994383099489795,
+      "x": 157.4996,
+      "y": 23.4999485,
+      "size": 10.0,
+      "tracking": 8.0,
+      "error": 0.0,
+      "goalX": 157.5,
+      "startX": 6.0
+    },
+    "rightward_only": true,
+    "zoom_min": 10.0,
+    "zoom_max": 10.0,
+    "restored_to_racing": true
+  }
+}
