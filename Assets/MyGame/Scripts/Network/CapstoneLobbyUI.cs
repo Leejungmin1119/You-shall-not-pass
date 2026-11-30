@@ -156,16 +156,20 @@ public class CapstoneLobbyUI : MonoBehaviour
         gameMenu.Initialize(manager, gameMenuBoard, stageFont, settingsGearIcon);
 
         gameTitle = Application.productName;
-        string savedTheme = PlayerPrefs.GetString(ThemePreference, "castle");
-        selectedTheme = System.Array.Find(lobbyThemes, theme =>
-            theme != null && theme.scenes != null && theme.id == savedTheme);
-        if (selectedTheme == null)
-            selectedTheme = System.Array.Find(lobbyThemes, theme => theme != null && theme.scenes != null);
+        selectedTheme = ReadSelectedTheme();
         if (!string.IsNullOrEmpty(PendingConnectionError))
         {
             ShowNotice("ROOM CONNECTION", PendingConnectionError, false);
             PendingConnectionError = null;
         }
+    }
+
+    private LobbyTheme ReadSelectedTheme()
+    {
+        string savedTheme = PlayerPrefs.GetString(ThemePreference, "castle");
+        return System.Array.Find(lobbyThemes, theme =>
+                   theme != null && theme.scenes != null && theme.id == savedTheme)
+            ?? System.Array.Find(lobbyThemes, theme => theme != null && theme.scenes != null);
     }
 
     private GUIStyle Style(int size, Color color, FontStyle weight = FontStyle.Normal)
@@ -178,7 +182,7 @@ public class CapstoneLobbyUI : MonoBehaviour
     private void InitStyles()
     {
         // 한글 카운트다운도 macOS/Windows의 시스템 글꼴로 표시한다.
-        if (lobbyFont == null)
+        if (stageFont == null && lobbyFont == null)
         {
             string[] installed = Font.GetOSInstalledFontNames();
             string[] preferred = { "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Arial" };
@@ -225,7 +229,9 @@ public class CapstoneLobbyUI : MonoBehaviour
     }
 
     private Color ToGuiColor(Color color)
-        => visibleTheme != null && QualitySettings.activeColorSpace == ColorSpace.Linear ? color.linear : color;
+        // The Editor panel uses display colors, while the in-game IMGUI is drawn in linear space.
+        => Application.isPlaying && visibleTheme != null && QualitySettings.activeColorSpace == ColorSpace.Linear
+            ? color.linear : color;
 
     private void DrawMenuShade(Rect rect, bool darkAtTop, float opacity)
     {
@@ -268,7 +274,8 @@ public class CapstoneLobbyUI : MonoBehaviour
 
     private bool Action(Rect rect, string label, bool enabled = true, Color? fillColor = null)
     {
-        bool hover = enabled && rect.Contains(Event.current.mousePosition);
+        bool playing = Application.isPlaying;
+        bool hover = playing && enabled && rect.Contains(Event.current.mousePosition);
         Rounded(new Rect(rect.x, rect.y + 3, rect.width, rect.height), new Color(.38f, .31f, .22f, .23f), 9);
         Color fill = fillColor ?? (visibleTheme != null ? Surface : Paper);
         Color disabled = visibleTheme != null ? Color.Lerp(Surface, Border, .16f) : new Color(.89f, .88f, .79f);
@@ -276,7 +283,7 @@ public class CapstoneLobbyUI : MonoBehaviour
         Rounded(new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4),
             hover ? Color.Lerp(fill, Color.white, .14f) : enabled ? fill : disabled, 7);
         GUI.enabled = enabled;
-        bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        bool clicked = playing && GUI.Button(rect, GUIContent.none, GUIStyle.none);
         button.normal.textColor = enabled
             ? (fillColor.HasValue ? Ink : Foreground)
             : (visibleTheme != null ? SecondaryText : new Color(.58f, .57f, .49f));
@@ -532,6 +539,43 @@ public class CapstoneLobbyUI : MonoBehaviour
         if (lobbyFont != null) Destroy(lobbyFont);
     }
 
+    private static Matrix4x4 LobbyFrameMatrix(Rect viewport)
+    {
+        float scale = Mathf.Min(viewport.width / LobbyFrame.width, viewport.height / LobbyFrame.height);
+        var offset = new Vector3(viewport.center.x - LobbyFrame.width * scale * .5f,
+            viewport.center.y - LobbyFrame.height * scale * .5f, 0);
+        return Matrix4x4.TRS(offset, Quaternion.identity, new Vector3(scale, scale, 1));
+    }
+
+#if UNITY_EDITOR
+    public void DrawScenePreview(Rect viewport)
+    {
+        if (manager == null) manager = GetComponent<CapstoneRoomManager>();
+        visibleTheme = ReadSelectedTheme();
+        InitStyles();
+
+        Matrix4x4 oldMatrix = GUI.matrix;
+        try
+        {
+            Box(viewport, visibleTheme != null ? DarkOutline : Background);
+            GUI.matrix = oldMatrix * LobbyFrameMatrix(viewport);
+            DrawMainMenu(preview: true);
+        }
+        finally
+        {
+            GUI.matrix = oldMatrix;
+        }
+    }
+
+    public void ReleaseScenePreview()
+    {
+        DestroyImmediate(circle);
+        DestroyImmediate(menuShade);
+        DestroyImmediate(lobbyFont);
+        title = null;
+    }
+#endif
+
     private void OnGUI()
     {
         if (DeathSequence.IsUIHidden || manager == null)
@@ -555,11 +599,10 @@ public class CapstoneLobbyUI : MonoBehaviour
         }
         Matrix4x4 oldMatrix = GUI.matrix;
         // Keep the same 16:9 composition on windowed, ultrawide and 4:3 screens.
+        var viewport = new Rect(0, 0, Screen.width, Screen.height);
         if (screen != "Game")
-            Box(new Rect(0, 0, Screen.width, Screen.height), visibleTheme != null ? DarkOutline : Background);
-        float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-        GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) * .5f,
-            (Screen.height - 720 * scale) * .5f, 0), Quaternion.identity, new Vector3(scale, scale, 1));
+            Box(viewport, visibleTheme != null ? DarkOutline : Background);
+        GUI.matrix = LobbyFrameMatrix(viewport);
         if (screen == "Game")
         {
             IsEditingText = false;
@@ -618,7 +661,7 @@ public class CapstoneLobbyUI : MonoBehaviour
         Label(rect, label, menuTitle);
     }
 
-    private void DrawMainMenu()
+    private void DrawMainMenu(bool preview = false)
     {
         if (visibleTheme != null)
         {
@@ -630,24 +673,25 @@ public class CapstoneLobbyUI : MonoBehaviour
             GUI.DrawTexture(LobbyFrame, mainMenuBackground, ScaleMode.StretchToFill);
         else
             DrawSprite(LobbyFrame, skySprite);
-        DrawMenuTitle(new Rect(72, 50, 480, 88), gameTitle);
+        DrawMenuTitle(new Rect(72, 50, 480, 88), preview ? Application.productName : gameTitle);
         Label(new Rect(78, 139, 630, 40), "친구들과 함께, 과연 끝까지 지나갈 수 있을까?", menuSubtitle);
         var selectedStyle = (PlayerIdleBoil.CharacterStyle)Mathf.Max(0, PreferredCharacter);
         Sprite[] previewFrames = GetCrewFrames(selectedStyle);
         if (previewFrames != null && previewFrames.Length > 0)
         {
-            int frame = Mathf.FloorToInt(Time.unscaledTime * idleFramesPerSecond) % previewFrames.Length;
+            int frame = preview ? 0 : Mathf.FloorToInt(Time.unscaledTime * idleFramesPerSecond) % previewFrames.Length;
             float feet = visibleTheme != null ? visibleTheme.previewGround * LobbyFrame.height : 459f;
             DrawSprite(new Rect(302, feet - 151f, 118, 151), previewFrames[frame], true);
         }
-        if (selectedTheme != null && Action(new Rect(867, 34, 168, 38), showThemes ? "테마 닫기" : "테마 선택"))
+        if (visibleTheme != null && Action(new Rect(867, 34, 168, 38), !preview && showThemes ? "테마 닫기" : "테마 선택"))
             ToggleThemePicker();
-        if (Action(new Rect(1045, 34, 165, 38), showLocalAddresses ? "내 IP 닫기" : "내 IP 보기"))
+        if (Action(new Rect(1045, 34, 165, 38), !preview && showLocalAddresses ? "내 IP 닫기" : "내 IP 보기"))
             ToggleLocalAddressPanel();
-        bool busy = NetworkClient.active || NetworkServer.active || manager.IsCheckingRelay ||
-            (manager.Lan != null && manager.Lan.Searching);
+        bool busy = !preview && (NetworkClient.active || NetworkServer.active || manager.IsCheckingRelay ||
+            (manager.Lan != null && manager.Lan.Searching));
         DrawCharacterPicker(!busy);
-        DrawConnectionMode(busy);
+        DrawConnectionMode(busy, preview);
+        bool relay = !preview && useRelay;
         Rounded(new Rect(68, 552, 1148, 112), new Color(.30f, .23f, .15f, .25f), 20);
         Rounded(new Rect(62, 546, 1156, 112), visibleTheme != null ? Border : Ink, 18);
         Rounded(new Rect(65, 549, 1150, 106), visibleTheme != null ? Surface : Paper, 16);
@@ -657,9 +701,13 @@ public class CapstoneLobbyUI : MonoBehaviour
             else manager.BeginLanRoom(true);
         }
         var addressField = new Rect(267, 587, 310, 45);
-        Label(new Rect(267, 558, 310, 23), useRelay ? "방 비밀번호 · 8~64자" : "호스트 IP", small);
+        Label(new Rect(267, 558, 310, 23), relay ? "방 비밀번호 · 8~64자" : "호스트 IP", small);
         GUI.enabled = !busy;
-        if (useRelay)
+        if (preview)
+        {
+            Box(addressField, Color.white);
+        }
+        else if (relay)
         {
             GUI.SetNextControlName("RoomPassword");
             roomPassword = GUI.PasswordField(addressField, roomPassword, '*', 64, input);
@@ -678,30 +726,36 @@ public class CapstoneLobbyUI : MonoBehaviour
         Box(new Rect(747, 572, 2, 66), new Color(.60f, .49f, .34f, .45f));
         if (Action(new Rect(775, 582, 415, 50), "테스트 게임 실행", !busy, visibleTheme != null ? null : Primary))
             manager.BeginSoloTest();
-        string status = manager.LastConnectionError;
-        if (manager.IsCheckingRelay) status = "중계 서버 응답을 기다리는 중… 무료 서버는 첫 연결에 약 1분 걸릴 수 있어요.";
-        else if (manager.IsOpeningRelayRoom) status = "중계 서버에서 방을 여는 중…";
-        else if (manager.Lan != null && manager.Lan.Searching) status = "방을 찾고 있어요…";
-        else if (manager.IsSoloTest) status = "테스트 게임을 준비하는 중…";
-        else if (NetworkServer.active) status = "방을 만들고 있어요…";
-        else if (NetworkClient.active) status = useRelay ? "중계 방에 연결하는 중…" : "호스트에 연결하는 중…";
-        else if (string.IsNullOrEmpty(status)) status = useRelay
+        string status = preview ? null : GetConnectionStatus();
+        if (string.IsNullOrEmpty(status)) status = relay
             ? "중계 주소(wss://서버주소/relay)와 같은 방 비밀번호를 입력해 주세요."
             : "방을 만들거나, 친구의 호스트 IP로 참가해 주세요.";
         Label(new Rect(78, 673, 925, 36), status, small);
         if (busy && Action(new Rect(1045, 672, 165, 32), "연결 취소")) Leave();
     }
 
-    private void DrawConnectionMode(bool busy)
+    private string GetConnectionStatus()
     {
-        if (Action(new Rect(87, 497, 142, 39), "직접 IP", !busy, useRelay ? null : Selection))
+        if (manager.IsCheckingRelay) return "중계 서버 응답을 기다리는 중… 무료 서버는 첫 연결에 약 1분 걸릴 수 있어요.";
+        if (manager.IsOpeningRelayRoom) return "중계 서버에서 방을 여는 중…";
+        if (manager.Lan != null && manager.Lan.Searching) return "방을 찾고 있어요…";
+        if (manager.IsSoloTest) return "테스트 게임을 준비하는 중…";
+        if (NetworkServer.active) return "방을 만들고 있어요…";
+        if (NetworkClient.active) return useRelay ? "중계 방에 연결하는 중…" : "호스트에 연결하는 중…";
+        return manager.LastConnectionError;
+    }
+
+    private void DrawConnectionMode(bool busy, bool preview)
+    {
+        bool relay = !preview && useRelay;
+        if (Action(new Rect(87, 497, 142, 39), "직접 IP", !busy, relay ? null : Selection))
         {
             useRelay = false;
             roomPassword = "";
         }
-        if (Action(new Rect(241, 497, 142, 39), "중계 서버", !busy, useRelay ? Selection : null))
+        if (Action(new Rect(241, 497, 142, 39), "중계 서버", !busy, !preview && useRelay ? Selection : null))
             useRelay = true;
-        if (!useRelay) return;
+        if (preview || !useRelay) return;
 
         Rounded(new Rect(419, 497, 771, 39), Surface, 10);
         Label(new Rect(431, 497, 119, 39), "중계 주소", small);
@@ -780,7 +834,10 @@ public class CapstoneLobbyUI : MonoBehaviour
         Color old = GUI.color;
         // The project's linear GUI output lifts the dark midtones in the painted backgrounds.
         if (QualitySettings.activeColorSpace == ColorSpace.Linear)
-            GUI.color *= new Color(.72f, .72f, .72f);
+        {
+            var tint = new Color(.72f, .72f, .72f);
+            GUI.color *= Application.isPlaying ? tint : tint.gamma;
+        }
         GUI.DrawTextureWithTexCoords(destination, texture,
             new Rect(x, y, width * halfWidth / texture.width, height));
         GUI.color = old;
