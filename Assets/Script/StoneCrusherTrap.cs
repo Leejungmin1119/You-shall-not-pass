@@ -200,18 +200,22 @@ public sealed class StoneCrusherTrap : NetworkBehaviour
             return false;
 
         float bottom = home.y + centerOffset.y - halfSize.y;
-        return Mathf.Abs(center.x - (home.x + centerOffset.x)) <= detectionWidth * 0.5f + radius &&
-            center.y < bottom && center.y + halfLine + radius >= bottom - detectionDistance;
+
+        if (Mathf.Abs(center.x - (home.x + centerOffset.x)) > detectionWidth * 0.5f + radius || center.y >= bottom)
+            return false;
+
+        // 내려앉을 바닥보다 아래(발판 밑·구덩이)에 있는 캐릭터에는 반응하지 않는다.
+        float reach = TryFindDropDistance(out float drop) ? Mathf.Min(detectionDistance, drop) : detectionDistance;
+        return center.y + halfLine + radius > bottom - reach;
     }
 
-    /// <summary>본체 너비 전체로 지형을 탐색해 관통하지 않고 멈출 높이를 구한다.</summary>
-    [Server]
-    private void BeginDrop(double now)
+    /// <summary>본체 너비 전체로 지형을 탐색해 관통하지 않고 멈출 거리를 구한다.</summary>
+    private bool TryFindDropDistance(out float distance)
     {
         Vector2 origin = new Vector2(home.x, home.y) + centerOffset;
         int count = Physics2D.BoxCast(origin, halfSize * 2f, 0f, Vector2.down,
             groundFilter, groundHits, maxDropDistance);
-        float distance = float.PositiveInfinity;
+        distance = float.PositiveInfinity;
 
         for (int index = 0; index < count; index++)
         {
@@ -221,7 +225,14 @@ public sealed class StoneCrusherTrap : NetworkBehaviour
                 distance = Mathf.Min(distance, hit.distance);
         }
 
-        if (float.IsPositiveInfinity(distance))
+        return !float.IsPositiveInfinity(distance);
+    }
+
+    /// <summary>내려앉을 바닥까지 관통하지 않고 멈출 높이로 하강을 시작한다.</summary>
+    [Server]
+    private void BeginDrop(double now)
+    {
+        if (!TryFindDropDistance(out float distance))
         {
             if (!reportedMissingGround)
                 Debug.LogWarning("쿵쿵이 아래에 내려찍을 Ground가 없습니다. 위치와 Ground Layer를 확인하세요.", this);
