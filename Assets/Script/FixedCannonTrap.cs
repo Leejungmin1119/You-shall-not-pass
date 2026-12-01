@@ -1,3 +1,4 @@
+using System.Collections;
 using Mirror;
 using UnityEngine;
 
@@ -24,6 +25,8 @@ public sealed class FixedCannonTrap : NetworkBehaviour
     private int observedRound = -1;
     private int lastEndpointShot = -1;
     private bool wasRunning;
+    private Coroutine prepareProjectileRoutine;
+    private CannonballProjectile preparedProjectile;
 
     public float FireInterval => fireInterval;
 
@@ -34,6 +37,31 @@ public sealed class FixedCannonTrap : NetworkBehaviour
         if (fallZone == null) fallZone = FindFirstObjectByType<FallZone>(FindObjectsInactive.Include);
         wasRunning = false;
         observedRound = -1;
+        if (endpointShotPeriod > 0f && projectilePrefab != null && muzzle != null)
+            prepareProjectileRoutine = StartCoroutine(PrepareOpeningShot());
+    }
+
+    private IEnumerator PrepareOpeningShot()
+    {
+        yield return new WaitForSecondsRealtime(1.25f);
+        prepareProjectileRoutine = null;
+        if (race != null && !race.CanRunHazards)
+            preparedProjectile = projectilePrefab.CreatePreparedInstance();
+    }
+
+    public override void OnStopServer()
+    {
+        if (prepareProjectileRoutine != null)
+        {
+            StopCoroutine(prepareProjectileRoutine);
+            prepareProjectileRoutine = null;
+        }
+        if (preparedProjectile != null)
+        {
+            Destroy(preparedProjectile.gameObject);
+            preparedProjectile = null;
+        }
+        base.OnStopServer();
     }
 
     private void FixedUpdate()
@@ -77,9 +105,13 @@ public sealed class FixedCannonTrap : NetworkBehaviour
     /// <summary>현재 대포 입구 위치에서 탄환 하나를 만들어 발사하고 소리를 낸다.</summary>
     private void FireOnce()
     {
-        var projectile = Instantiate(projectilePrefab, muzzle.position, Quaternion.identity);
+        var projectile = preparedProjectile != null
+            ? preparedProjectile : Instantiate(projectilePrefab, muzzle.position, Quaternion.identity);
+        preparedProjectile = null;
+        projectile.transform.SetPositionAndRotation(muzzle.position, Quaternion.identity);
         projectile.Initialize(this, race, muzzle.position, ShotVector(),
             projectileSpeed, projectileLifetime, groundLayer);
+        projectile.gameObject.SetActive(true);
         NetworkServer.Spawn(projectile.gameObject);
 
         RpcPlayFireSound(muzzle.position);

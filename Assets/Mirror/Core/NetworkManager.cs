@@ -786,6 +786,36 @@ namespace Mirror
         public static string networkSceneName { get; protected set; } = "";
 
         public static AsyncOperation loadingSceneAsync;
+        Scene outgoingScene;
+        string additiveReplacementPath;
+        bool unloadingReplacementScene;
+
+        // Keep the normal Mirror scene protocol while allowing a game to control when
+        // Unity scans unused assets. Only opt in for a full, registered build scene path.
+        protected virtual bool UseAdditiveSceneReplacement(string scenePath) => false;
+        protected virtual void SetReplacementSourcePresentation(Scene scene, bool enabled) { }
+
+        AsyncOperation LoadReplacementScene(string scenePath)
+        {
+            // Release a pending activation before queueing another scene operation.
+            if (additiveReplacementPath != null && loadingSceneAsync != null)
+                loadingSceneAsync.allowSceneActivation = true;
+            additiveReplacementPath = null;
+            outgoingScene = default;
+            unloadingReplacementScene = false;
+
+            if (SceneManager.sceneCount == 1 && UseAdditiveSceneReplacement(scenePath) &&
+                SceneUtility.GetBuildIndexByScenePath(scenePath) >= 0)
+            {
+                outgoingScene = SceneManager.GetActiveScene();
+                additiveReplacementPath = scenePath;
+                AsyncOperation operation = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
+                operation.allowSceneActivation = false;
+                return operation;
+            }
+
+            return SceneManager.LoadSceneAsync(scenePath);
+        }
 
         /// <summary>Change the server scene and all client's scenes across the network.</summary>
         // Called automatically if onlineScene or offlineScene are set, but it
@@ -825,7 +855,7 @@ namespace Mirror
             // it will be re-enabled in FinishLoadScene.
             NetworkServer.isLoadingScene = true;
 
-            loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName);
+            loadingSceneAsync = LoadReplacementScene(newSceneName);
 
             // ServerChangeScene can be called when stopping the server
             // when this happens the server is not active so does not need to tell clients about the change
@@ -886,7 +916,7 @@ namespace Mirror
             switch (sceneOperation)
             {
                 case SceneOperation.Normal:
-                    loadingSceneAsync = SceneManager.LoadSceneAsync(newSceneName);
+                    loadingSceneAsync = LoadReplacementScene(newSceneName);
                     break;
                 case SceneOperation.LoadAdditive:
                     // Ensure additive scene is not already loaded on client by name or path
@@ -932,7 +962,7 @@ namespace Mirror
         // TODO merge this with FinishLoadScene()?
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Additive)
+            if (mode == LoadSceneMode.Additive && scene.path != additiveReplacementPath)
             {
                 if (NetworkServer.active)
                 {
@@ -948,10 +978,59 @@ namespace Mirror
             }
         }
 
+        // Finish the Unity scene swap before Mirror spawns scene identities or makes clients ready.
+        bool ContinueSceneReplacement()
+        {
+            if (additiveReplacementPath != null)
+            {
+                Scene incomingScene = SceneManager.GetSceneByPath(additiveReplacementPath);
+                additiveReplacementPath = null;
+                if (mode == NetworkManagerMode.Offline)
+                {
+                    // A remote disconnect while loading leaves the original lobby active.
+                    loadingSceneAsync = SceneManager.UnloadSceneAsync(incomingScene);
+                }
+                else
+                {
+                    SceneManager.SetActiveScene(incomingScene);
+                    loadingSceneAsync = SceneManager.UnloadSceneAsync(outgoingScene);
+                }
+
+                unloadingReplacementScene = true;
+                return true;
+            }
+
+            if (!unloadingReplacementScene)
+                return false;
+
+            unloadingReplacementScene = false;
+            SetReplacementSourcePresentation(outgoingScene, true);
+            outgoingScene = default;
+            // A disconnect can also arrive after the old lobby has started unloading.
+            if (mode == NetworkManagerMode.Offline && !string.IsNullOrWhiteSpace(offlineScene) &&
+                !Utils.IsSceneActive(offlineScene))
+            {
+                ClientChangeOfflineScene();
+                return true;
+            }
+
+            return false;
+        }
+
         void UpdateScene()
         {
+            if (additiveReplacementPath != null && loadingSceneAsync != null &&
+                !loadingSceneAsync.allowSceneActivation && loadingSceneAsync.progress >= 0.9f)
+            {
+                SetReplacementSourcePresentation(outgoingScene, false);
+                loadingSceneAsync.allowSceneActivation = true;
+            }
+
             if (loadingSceneAsync != null && loadingSceneAsync.isDone)
             {
+                if (ContinueSceneReplacement())
+                    return;
+
                 //Debug.Log($"ClientChangeScene done readyConn {clientReadyConnection}");
 
                 // try-finally to guarantee loadingSceneAsync being cleared.

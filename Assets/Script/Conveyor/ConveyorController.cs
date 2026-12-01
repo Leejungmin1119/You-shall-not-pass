@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Mirror;
 using UnityEngine;
@@ -40,6 +41,8 @@ public class ConveyorController : NetworkBehaviour
     private float _spawnTimer;
     private uint nextItemId;
     private RaceManager race;
+    private Coroutine prepareViewRoutine;
+    private ConveyorItem preparedView;
     private RectTransform uiTransform;
     private Vector2 initialAnchoredPosition;
     public IReadOnlyList<ConveyorEntry> Items => items;
@@ -144,6 +147,19 @@ public class ConveyorController : NetworkBehaviour
         items.OnClear += ClearViews;
         for (int index = 0; index < items.Count; index++)
             ShowItem(index);
+        if (items.Count == 0)
+            prepareViewRoutine = StartCoroutine(PrepareFirstView());
+    }
+
+    private IEnumerator PrepareFirstView()
+    {
+        yield return new WaitForSecondsRealtime(0.75f);
+        prepareViewRoutine = null;
+        if (items.Count > 0)
+            yield break;
+
+        preparedView = Instantiate(itemPrefab, viewport, false);
+        preparedView.gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -154,6 +170,16 @@ public class ConveyorController : NetworkBehaviour
         items.OnAdd -= ShowItem;
         items.OnRemove -= RemoveItem;
         items.OnClear -= ClearViews;
+        if (prepareViewRoutine != null)
+        {
+            StopCoroutine(prepareViewRoutine);
+            prepareViewRoutine = null;
+        }
+        if (preparedView != null)
+        {
+            Destroy(preparedView.gameObject);
+            preparedView = null;
+        }
         ClearViews();
         base.OnStopClient();
     }
@@ -291,12 +317,14 @@ public class ConveyorController : NetworkBehaviour
         ConveyorEntry entry = items[index];
         if (views.ContainsKey(entry.Id))
             return;
-        ConveyorItem item = Instantiate(itemPrefab, viewport, false);
+        ConveyorItem item = preparedView != null ? preparedView : Instantiate(itemPrefab, viewport, false);
+        preparedView = null;
         RectTransform rect = (RectTransform)item.transform;
         rect.anchoredPosition = spawnPoint.anchoredPosition;
         rect.localRotation = Quaternion.identity;
         rect.localScale = Vector3.one;
         rect.SetAsLastSibling();
+        item.gameObject.SetActive(true);
         item.Initialize(viewport, moveSpeed);
         item.BindNetworkItem(this, entry);
         views.Add(entry.Id, item);

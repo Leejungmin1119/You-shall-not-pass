@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Mirror;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 public class CapstoneRoomManager : NetworkRoomManager
 {
@@ -13,6 +16,9 @@ public class CapstoneRoomManager : NetworkRoomManager
     private readonly System.Collections.Generic.Dictionary<int, int> seatsByConnection =
         new System.Collections.Generic.Dictionary<int, int>();
     private double serverCountdownEndsAt;
+    private Coroutine prepareProjectilesRoutine;
+    private readonly Dictionary<GameObject, CannonballProjectile> preparedProjectiles = new();
+    private readonly List<Behaviour> mutedLobbyComponents = new();
     public int RequiredLobbyPlayers => Mathf.Clamp(minimumLobbyPlayers, 2, LobbySeatCount);
     public double LobbyCountdownEndsAt
     {
@@ -67,8 +73,32 @@ public class CapstoneRoomManager : NetworkRoomManager
 
     public override void OnRoomStartClient()
     {
-        if (!NetworkServer.active && !IsRelayRoom)
+        if (NetworkServer.active)
+            return;
+
+        if (!IsRelayRoom)
             connectionDeadline = Time.unscaledTimeAsDouble + 12d;
+
+        foreach (GameObject prefab in spawnPrefabs)
+        {
+            if (prefab == null || !prefab.TryGetComponent(out CannonballProjectile _))
+                continue;
+
+            NetworkClient.UnregisterPrefab(prefab);
+            NetworkClient.RegisterPrefab(prefab,
+                message => SpawnPreparedProjectile(prefab, message),
+                instance => Destroy(instance));
+        }
+    }
+
+    private GameObject SpawnPreparedProjectile(GameObject prefab, SpawnMessage message)
+    {
+        if (!preparedProjectiles.Remove(prefab, out CannonballProjectile prepared) || prepared == null)
+            return Instantiate(prefab, message.position, message.rotation);
+
+        prepared.transform.SetPositionAndRotation(message.position, message.rotation);
+        prepared.gameObject.SetActive(true);
+        return prepared.gameObject;
     }
     public override void OnRoomClientConnect() => connectionDeadline = 0;
     public override void OnRoomClientDisconnect()
@@ -270,9 +300,50 @@ public class CapstoneRoomManager : NetworkRoomManager
         soloLaunchPending = false;
     }
 
-    public override void OnRoomStopClient() => Lan?.Cancel();
+    public override void OnRoomStopClient()
+    {
+        ClearPreparedProjectiles();
+        Lan?.Cancel();
+    }
 
     public bool IsLobby => Utils.IsSceneActive(RoomScene);
+
+    // Loading the stage additively avoids the automatic unused-asset scan on entry.
+    // The normal Single load returning to the lobby releases those assets.
+    protected override bool UseAdditiveSceneReplacement(string scenePath)
+        => IsLobby && isNetworkActive && scenePath == GameplayScene;
+
+    protected override void SetReplacementSourcePresentation(Scene scene, bool enabled)
+    {
+        if (enabled)
+        {
+            // These only survive if the transition is cancelled and the lobby stays loaded.
+            foreach (Behaviour component in mutedLobbyComponents)
+                if (component != null)
+                    component.enabled = true;
+            mutedLobbyComponents.Clear();
+            return;
+        }
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Light2D light in root.GetComponentsInChildren<Light2D>())
+                if (light.lightType == Light2D.LightType.Global)
+                    MuteLobbyComponent(light);
+
+            foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>())
+                MuteLobbyComponent(listener);
+        }
+    }
+
+    private void MuteLobbyComponent(Behaviour component)
+    {
+        if (!component.enabled)
+            return;
+
+        component.enabled = false;
+        mutedLobbyComponents.Add(component);
+    }
     public bool IsEditingText => GetComponent<CapstoneLobbyUI>()?.IsEditingText == true;
 
     public bool CanKickLobbyPlayer(CapstoneRoomPlayer player)
@@ -461,6 +532,34 @@ public class CapstoneRoomManager : NetworkRoomManager
     /// <summary>시작 안내는 카드 선택 화면에서 표시하므로 별도의 중앙 알림을 띄우지 않는다.</summary>
     public override void OnRoomClientSceneChanged()
     {
+        ClearPreparedProjectiles();
+        if (!NetworkServer.active && Utils.IsSceneActive(GameplayScene))
+            prepareProjectilesRoutine = StartCoroutine(PrepareClientProjectiles());
+    }
+
+    private IEnumerator PrepareClientProjectiles()
+    {
+        yield return new WaitForSecondsRealtime(1.25f);
+        foreach (GameObject prefab in spawnPrefabs)
+        {
+            if (prefab != null && prefab.TryGetComponent(out CannonballProjectile projectile) &&
+                !preparedProjectiles.ContainsKey(prefab))
+                preparedProjectiles.Add(prefab, projectile.CreatePreparedInstance());
+        }
+        prepareProjectilesRoutine = null;
+    }
+
+    private void ClearPreparedProjectiles()
+    {
+        if (prepareProjectilesRoutine != null)
+        {
+            StopCoroutine(prepareProjectilesRoutine);
+            prepareProjectilesRoutine = null;
+        }
+        foreach (CannonballProjectile instance in preparedProjectiles.Values)
+            if (instance != null)
+                Destroy(instance.gameObject);
+        preparedProjectiles.Clear();
     }
 
     public override void Update()

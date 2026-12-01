@@ -21,8 +21,15 @@ public sealed class CannonballProjectile : NetworkBehaviour
     /// <summary>원격 화면도 같은 레이스의 느려진 이동 시계를 사용한다.</summary>
     private void Awake()
     {
-        race = FindFirstObjectByType<RaceManager>(FindObjectsInactive.Include);
+        race = FindAnyObjectByType<RaceManager>(FindObjectsInactive.Include);
         TimeSkillGrayscale.Register(gameObject);
+    }
+
+    public CannonballProjectile CreatePreparedInstance()
+    {
+        CannonballProjectile instance = Instantiate(this);
+        instance.gameObject.SetActive(false);
+        return instance;
     }
 
     public void Initialize(FixedCannonTrap cannon, RaceManager currentRace, Vector2 position,
