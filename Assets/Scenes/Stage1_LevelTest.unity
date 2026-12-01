@@ -22941,8 +22941,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BgmPlayer
   piano: {fileID: 8300000, guid: d6bb0033baa0d634d9bc1cf9619ec3ea, type: 3}
   slowThump: {fileID: 8300000, guid: 37c41c275dab44b48958dfd156ad7187, type: 3}
+  turnScoreCue: {fileID: 8300000, guid: 12efd9a83aa24b8998ac9260409cbcd7, type: 3}
   pianoVolume: 0.3
   slowThumpVolume: 0.3
+  turnScoreVolume: 0.42
   pianoFadeOut: 0.7
   pianoFadeIn: 0.3
   thumpFadeIn: 0.12
