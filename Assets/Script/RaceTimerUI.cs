@@ -13,6 +13,12 @@ public sealed class RaceTimerUI : MonoBehaviour
     private Vector3 countdownScale;
     private Quaternion countdownRotation;
 
+    internal TimeSkillHud CreateTimeSkillHud()
+    {
+        var canvas = GetComponentInParent<Canvas>();
+        return canvas != null ? TimeSkillHud.Create(canvas.transform, timeText != null ? timeText.font : null) : null;
+    }
+
     /// <summary>카운트다운만 크고 선명하게 꾸미고 원래 배치 방향을 기억한다.</summary>
     private void Awake()
     {

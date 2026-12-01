@@ -190,7 +190,7 @@ public sealed class RaceManager : NetworkBehaviour
         return (1d - skillTimeScale) * (hold + recovery);
     }
 
-    /// <summary>현재 생존 공격자의 요청만 승인한다. 개인 사용 횟수는 플레이어가 보관한다.</summary>
+    /// <summary>현재 생존 공격자의 요청만 승인한다. 개인 재사용 대기시간은 플레이어가 보관한다.</summary>
     [Server]
     public bool TryStartTimeSkill(PlayerState player)
     {
@@ -551,8 +551,6 @@ public sealed class RaceManager : NetworkBehaviour
         if (IsRunning && Roles.IsAttacker(player))
         {
             StopTimeSkill();
-            if (player.TryGetComponent(out PlayerTimeSkill skill))
-                skill.ResetUsage();
 
             progress?.RecordDeath(player);
             // 적중 점수는 이 호출 뒤 지급되므로, 증가 전 총점을 여기서 보관한다.

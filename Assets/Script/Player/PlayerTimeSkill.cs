@@ -1,18 +1,23 @@
 using Mirror;
 using UnityEngine;
 
-/// <summary>공격자의 스킬 입력과 사망할 때 초기화되는 사용 기록을 서버에서 관리한다.</summary>
+/// <summary>공격자의 시간 감속 입력과 서버 시각 기준 재사용 대기시간을 관리한다.</summary>
 [DisallowMultipleComponent, RequireComponent(typeof(PlayerState))]
 public sealed class PlayerTimeSkill : NetworkBehaviour
 {
+    public const float CooldownDuration = 15f;
+
     [Header("스테이지 흑백 표시")]
     [SerializeField] private Material grayscaleLit;
     [SerializeField] private Material grayscaleUnlit;
-    [SyncVar] private bool hasUsedSkill;
+    [SyncVar] private double cooldownEndsAt;
     private PlayerState player;
+    private TimeSkillHud hud;
 
-    public bool HasUsedSkill => hasUsedSkill;
-    public bool CanUse => !hasUsedSkill && player != null && player.IsAttacker && player.CanMove;
+    public float CooldownRemaining => Mathf.Clamp((float)(cooldownEndsAt - NetworkTime.time), 0f, CooldownDuration);
+
+    private bool IsRunnerTurn => player != null && player.IsAttacker && player.CanMove && player.Race.IsRunning;
+    public bool CanUse => IsRunnerTurn && !player.Race.IsTimeSkillActive && CooldownRemaining <= 0f;
 
     /// <summary>동일 플레이어의 역할·생존 상태를 참조한다.</summary>
     private void Awake()
@@ -34,36 +39,49 @@ public sealed class PlayerTimeSkill : NetworkBehaviour
             effect = player.Race.gameObject.AddComponent<TimeSkillGrayscale>();
 
         effect.Configure(player.Race, grayscaleLit, grayscaleUnlit);
+
+        var raceTimer = FindFirstObjectByType<RaceTimerUI>();
+        if (raceTimer != null)
+            hud = raceTimer.CreateTimeSkillHud();
     }
 
     /// <summary>새 경기에서 생성된 플레이어의 스킬을 사용 가능한 상태로 준비한다.</summary>
     public override void OnStartServer()
     {
         base.OnStartServer();
-        ResetUsage();
+        cooldownEndsAt = 0d;
     }
 
-    /// <summary>사망이 승인되면 사용 기록을 초기화해 다음 공격 차례에 다시 사용할 수 있게 한다.</summary>
-    [Server]
-    public void ResetUsage()
+    public override void OnStopLocalPlayer()
     {
-        hasUsedSkill = false;
+        if (hud != null)
+            Destroy(hud.gameObject);
+
+        base.OnStopLocalPlayer();
     }
 
     /// <summary>소유자의 입력만 서버로 전달한다. UI 입력 맵에서는 스킬 입력이 발생하지 않는다.</summary>
     private void Update()
     {
-        if (isLocalPlayer && CanUse && InputManager.TimeSkillWasPressed)
+        if (!isLocalPlayer)
+            return;
+
+        bool gameplayInputBlocked = GameMenuUI.BlocksGameplayInput;
+        bool canUse = CanUse;
+        if (hud != null)
+            hud.Refresh(IsRunnerTurn && !gameplayInputBlocked, CooldownRemaining, canUse);
+
+        if (canUse && !gameplayInputBlocked && InputManager.TimeSkillWasPressed)
             CmdUseTimeSkill();
     }
 
-    /// <summary>서버에서 횟수·역할·경기 상태를 재확인하고 승인된 경우에만 한 번 소모한다.</summary>
+    /// <summary>서버가 발동을 승인한 시점부터 15초를 센다.</summary>
     [Command]
     public void CmdUseTimeSkill()
     {
-        if (!CanUse || player.Race == null || !player.Race.TryStartTimeSkill(player))
+        if (!CanUse || !player.Race.TryStartTimeSkill(player))
             return;
 
-        hasUsedSkill = true;
+        cooldownEndsAt = NetworkTime.time + CooldownDuration;
     }
 }
